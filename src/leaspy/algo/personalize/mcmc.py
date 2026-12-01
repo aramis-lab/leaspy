@@ -78,9 +78,10 @@ class McmcPersonalizeAlgorithm(
                             state[individual_variable_name]
                         )
                     attachment_history.append(state.get_tensor_value("nll_attach_ind"))
-                    regularity_history.append(
-                        state.get_tensor_value("nll_regul_ind_sum_ind")
-                    )
+                    regularity = state.get_tensor_value("nll_regul_ind_sum_ind")
+                    if regularity.ndim == 2:  # mixture: -log sum_c probs_c * exp(-nll_ic)
+                        regularity = -torch.logsumexp(torch.log(state["probs"]) - regularity, dim=1)
+                    regularity_history.append(regularity)
                 self._update_temperature()
                 # TODO? print(self) periodically? or refact OutputManager for not fit algorithms...
                 if self.algo_parameters.get("progress_bar", True):

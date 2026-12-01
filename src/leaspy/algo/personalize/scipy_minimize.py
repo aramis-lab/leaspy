@@ -366,7 +366,12 @@ class ScipyMinimizeAlgorithm(
         ips = scaling.unscaling(x)
         for ip, ip_val in ips.items():
             state[ip] = ip_val
-        loss = state["nll_attach"] + self.regularity_factor * state["nll_regul_ind_sum"]
+        regularity = state["nll_regul_ind_sum"]
+        if state["nll_regul_ind_sum_ind"].ndim == 2:  # mixture: -log sum_c pi_c exp(-nll_c)
+            regularity = -torch.logsumexp(
+                torch.log(state["probs"]) - state["nll_regul_ind_sum_ind"].value, dim=1
+            ).sum()
+        loss = state["nll_attach"] + self.regularity_factor * regularity
         return loss.item()
 
     def obj_with_jac(
