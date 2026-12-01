@@ -897,7 +897,9 @@ class MixtureNormalFamily(StatelessDistributionFamily):
         :class:`torch.Tensor`
             The mode of the mixture distribution.
         """
-        return cls.dist_factory(*params).mean
+        loc, scale, probs = params
+        # one value per dimension of the variable: shape (1,) for xi and tau, (n_sources,) for sources
+        return cls.dist_factory(torch.atleast_2d(loc), scale, probs).mean.float()
 
     @classmethod
     def mean(cls, *params: Any) ->  torch.Tensor:

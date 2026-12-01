@@ -35,6 +35,7 @@ __all__ = [
     "get_log_velocities",
     "torch_round",
     "compute_ind_param_mean_from_suff_stats_mixture",
+    "compute_ind_param_cluster_sums_mixture",
     "compute_ind_param_std_from_suff_stats_mixture",
     "compute_ind_param_std_from_suff_stats_mixture_burn_in",
     "compute_probs_from_state",
@@ -239,7 +240,7 @@ def compute_ind_param_mean_from_suff_stats_mixture(
     nll_regul_ind_sum_ind = state["nll_regul_ind_sum_ind"].value
     nll_cluster = -nll_regul_ind_sum_ind
 
-    probs_ind = torch.nn.Softmax(dim=1)(torch.clamp(nll_cluster, -100.0))
+    probs_ind = torch.nn.Softmax(dim=1)(torch.log(state["probs"]) + torch.clamp(nll_cluster, -100.0))
 
     if ip_name == "sources":  # special treatment due to the extra dimension
         ind_var_expanded = ind_var.unsqueeze(-1)
@@ -253,29 +254,34 @@ def compute_ind_param_mean_from_suff_stats_mixture(
     return result
 
 
+def compute_ind_param_cluster_sums_mixture(
+    probs: torch.Tensor,
+    nll_regul_ind_sum_ind: WeightedTensor,
+    ind_var: torch.Tensor,
+) -> torch.Tensor:
+    """
+    Sums over the individuals of r_ic, r_ic * x_i and r_ic * x_i**2, in this order: shape (3, n_clusters).
+    r_ic is the probability that individual i belongs to cluster c and x_i is its value of `ind_var`.
+    """
+    nll_cluster = -nll_regul_ind_sum_ind.value
+
+    probs_ind = torch.nn.Softmax(dim=1)(torch.log(probs) + torch.clamp(nll_cluster, -100.0))
+
+    return torch.stack([(probs_ind * ind_var**power).sum(dim=0) for power in (0, 1, 2)])
+
+
 def compute_ind_param_std_from_suff_stats_mixture(
-    state: Dict[str, torch.Tensor],
-    ip_values: torch.Tensor,
-    ip_sqr_values: torch.Tensor,
+    cluster_sums: torch.Tensor,
     *,
     ip_name: str,
     dim: int,
     **kws,
 ):
-    ip_old_mean = state[f"{ip_name}_mean"]
-    ip_cur_mean = torch.mean(ip_values, dim=0)
-    ip_var_update = torch.mean(ip_sqr_values, dim=0) - 2 * ip_old_mean * ip_cur_mean
-    ip_var = ip_var_update + ip_old_mean**2
-    std = ip_var.sqrt()
+    # each individual counts in a cluster according to its probability r_ic of belonging to it
+    sum_probs, sum_values, sum_sqr_values = cluster_sums
+    ip_var = sum_sqr_values / sum_probs - (sum_values / sum_probs) ** 2
 
-    nll_regul_ind_sum_ind = state["nll_regul_ind_sum_ind"].value
-    nll_cluster = -nll_regul_ind_sum_ind
-
-    probs_ind = torch.nn.Softmax(dim=1)(torch.clamp(nll_cluster, -100.0))
-
-    result = (probs_ind * std).sum(dim=0) / probs_ind.sum(dim=0)
-
-    return result
+    return compute_std_from_variance(ip_var, varname=f"{ip_name}_std", **kws)
 
 
 def compute_ind_param_std_from_suff_stats_mixture_burn_in(
@@ -283,13 +289,17 @@ def compute_ind_param_std_from_suff_stats_mixture_burn_in(
     *,
     ip_name: str,
 ) -> torch.Tensor:
-    ind_var = state[f"{ip_name}"].std(dim=0)
+    ind_var = state[f"{ip_name}"]
     nll_regul_ind_sum_ind = state["nll_regul_ind_sum_ind"].value
     nll_cluster = -nll_regul_ind_sum_ind
 
-    probs_ind = torch.nn.Softmax(dim=1)(torch.clamp(nll_cluster, -100.0))
+    probs_ind = torch.nn.Softmax(dim=1)(torch.log(state["probs"]) + torch.clamp(nll_cluster, -100.0))
 
-    result = (probs_ind * ind_var).sum(dim=0) / probs_ind.sum(dim=0)
+    # one std for all clusters, as before, but around the mean of each cluster
+    # instead of around the mean of all individuals
+    mean = (probs_ind * ind_var).sum(dim=0) / probs_ind.sum(dim=0)
+    std = ((probs_ind * (ind_var - mean) ** 2).sum() / probs_ind.sum()).sqrt()
+    result = std.expand_as(mean).clone()
 
     return result
 
@@ -300,7 +310,7 @@ def compute_probs_from_state(
     nll_regul_ind_sum_ind = state["nll_regul_ind_sum_ind"].value
     n_inds = nll_regul_ind_sum_ind.shape[0]
     nll_cluster = -nll_regul_ind_sum_ind
-    probs_ind = torch.nn.Softmax(dim=1)(torch.clamp(nll_cluster, -100.0))
+    probs_ind = torch.nn.Softmax(dim=1)(torch.log(state["probs"]) + torch.clamp(nll_cluster, -100.0))
 
     return probs_ind.sum(dim=0) / n_inds
 
