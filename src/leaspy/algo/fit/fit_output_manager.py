@@ -188,7 +188,7 @@ class FitOutputManager:
         if isinstance(model, MixtureModel):
             to_skip = {"betas", "sources", "space_shifts", "xi", "tau", "mixing_matrix","sources_mean", "nll_regul_pop_sum"}
             params_with_feature_labels = ["g", "v0", "noise_std"]
-            params_with_cluster_labels = ["probs", "tau_mean", "tau_std", "xi_mean", "xi_std"]
+            params_with_cluster_labels = ["probs", "tau_mean", "tau_std", "xi_mean", "xi_std", "sourcewise_sources_mean"]
             params_with_sources = []
 
         params_to_plot = list(model.state.tracked_variables - to_skip)
@@ -222,6 +222,12 @@ class FitOutputManager:
                 self._compute_files_sourcewise(
                     params_with_sources, model.source_dimension
                 )
+            )
+
+        if isinstance(model, MixtureModel):
+            # one plot per source, with one line per cluster
+            files_to_plot.extend(
+                self._compute_files_sourcewise(["sources_mean"], model.source_dimension)
             )
 
         n_plots = len(files_to_plot)
