@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 These are the releases of the version 2 of Leaspy.
 
+### [2.1.1] - 2026-12-17
+
+- [CHANGE] The mixture model now warns users that fitting may produce unreliable estimates of `xi` and `tau`. A fix is planned for a future release (see [#517](https://github.com/aramis-lab/leaspy/pull/517)).
+- [DOC] Added the same warning to the mixture model tutorial and user guide.
+- [CI] Pinned Linux test jobs to Ubuntu 24.04 to keep testing Python 3.9.
+
 ### [2.1.0] - 2026-06-10
 
 - [FEAT] New model inspection API: `model.summary()` and `model.info()` expose model metadata, training and dataset statistics, and model-selection criteria (AIC, BIC, ICL). The returned objects auto-print when their result is discarded and stay silent when assigned to a variable (see #485)
