@@ -1,5 +1,6 @@
 import math
 import warnings
+from functools import wraps
 from typing import Optional
 
 import numpy as np
@@ -214,6 +215,17 @@ class MixtureModel(
         
         super().__init__(self.type, **kwargs)
         self._configure_variables_to_track()
+
+    @wraps(LogisticModel.fit)
+    def fit(self, *args, **kwargs):
+        warnings.warn(
+            "The mixture model may produce unreliable estimates of xi and tau. "
+            "We plan to fix this in a future release. "
+            "See PR #517 (Fix mixture model fit, personalize, and related bugs): "
+            "https://github.com/aramis-lab/leaspy/pull/517",
+            stacklevel=2,
+        )
+        return super().fit(*args, **kwargs)
 
     def _configure_variables_to_track(self):
         self.track_variables(["probs"])

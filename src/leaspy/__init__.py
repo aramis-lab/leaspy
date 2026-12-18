@@ -1,6 +1,6 @@
 from importlib import import_module
 
-__version__ = "2.1.0"
+__version__ = "2.1.1"
 dtype = "float32"
 
 pkg_deps = [

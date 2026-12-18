@@ -43,6 +43,13 @@ model = MixtureModel(
     obs_models="gaussian-diagonal",
 )
 
+# %%
+# .. warning::
+#
+#    The mixture model may produce unreliable estimates of the log speed factor
+#    (``xi``) and reference time (``tau``). We plan to fix this in a future release.
+#    See `PR #517: Fix mixture model fit, personalize, and related bugs <https://github.com/aramis-lab/leaspy/pull/517>`_.
+
 model.fit(leaspy_data, "mcmc_saem", seed=1312, n_iter=100, progress_bar=False)
 model.summary()
 
