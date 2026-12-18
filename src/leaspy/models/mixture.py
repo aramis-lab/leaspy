@@ -1,6 +1,7 @@
 import math
 import warnings
 from abc import abstractmethod
+from functools import wraps
 from typing import Iterable, Optional, Dict
 
 import numpy as np
@@ -159,6 +160,17 @@ class TimeReparametrizedMixtureModel(McmcSaemCompatibleModel):
                 ),
             )
         super().__init__(name, **kwargs)
+
+    @wraps(McmcSaemCompatibleModel.fit)
+    def fit(self, *args, **kwargs):
+        warnings.warn(
+            "The mixture model may produce unreliable estimates of xi and tau. "
+            "We plan to fix this in a future release. "
+            "See PR #517 (Fix mixture model fit, personalize, and related bugs): "
+            "https://github.com/aramis-lab/leaspy/pull/517",
+            stacklevel=2,
+        )
+        return super().fit(*args, **kwargs)
 
     def get_variables_specs(self) -> NamedVariables:
         """
