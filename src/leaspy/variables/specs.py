@@ -23,6 +23,7 @@ from leaspy.exceptions import LeaspyModelInputError
 from leaspy.models.utilities import (
     compute_ind_param_std_from_suff_stats,
     compute_ind_param_mean_from_suff_stats_mixture,
+    compute_ind_param_cluster_sums_mixture,
     compute_ind_param_std_from_suff_stats_mixture,
     compute_ind_param_std_from_suff_stats_mixture_burn_in,
     compute_probs_from_state,
@@ -538,10 +539,10 @@ class ModelParameter(IndepVariable):
         :class:`~leaspy.variables.specs.ModelParameter`
             A new instance of `ModelParameter` configured as a prior std.
         """
-        ind_var_sqr_name = f"{ind_var_name}_sqr"
+        cluster_sums_name = f"{ind_var_name}_cluster_sums"
         update_rule_mixture = NamedInputFunction(
             compute_ind_param_std_from_suff_stats_mixture,
-            parameters=("state", ind_var_name, ind_var_sqr_name),
+            parameters=(cluster_sums_name,),
             kws=dict(ip_name=ind_var_name, dim=LVL_IND, **tol_kw),
         )
         update_rule_mixture_burn_in =  NamedInputFunction(
@@ -552,7 +553,10 @@ class ModelParameter(IndepVariable):
         return cls(
             shape,
             suff_stats=Collect(
-                ind_var_name, **{ind_var_sqr_name: LinkedVariable(Sqr(ind_var_name))}
+                **{cluster_sums_name: LinkedVariable(NamedInputFunction(
+                    compute_ind_param_cluster_sums_mixture,
+                    parameters=("probs", "nll_regul_ind_sum_ind", ind_var_name),
+                ))}
             ),
             update_rule_burn_in=update_rule_mixture_burn_in,
             update_rule=update_rule_mixture,

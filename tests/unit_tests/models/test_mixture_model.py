@@ -1,25 +1,16 @@
 import torch
 
-from leaspy.models import LogisticMultivariateMixtureModel
+from leaspy.models import MixtureModel
 from tests import LeaspyTestCase
 
 
 class TestMultivariateModel(LeaspyTestCase):
-    def test_fit_warns_about_unreliable_estimates(self):
-        model = LogisticMultivariateMixtureModel(
-            dimension=4, source_dimension=2, n_clusters=2
-        )
-        data = self.get_suited_test_data_for_model("mixture")
-
-        with self.assertWarnsRegex(UserWarning, r"mixture model.*xi and tau.*PR #517"):
-            model.fit(data, "mcmc_saem", n_iter=10, seed=0, progress_bar=False)
-
     def test_load_parameters(self):
         """
         Test the method load_parameters.
         """
         model_ref = self.get_hardcoded_model("mixture")
-        model = LogisticMultivariateMixtureModel("test_model", obs_models="gaussian-diagonal", dimension=4, source_dimension=2, n_clusters=2)
+        model = MixtureModel("test_model", obs_models="gaussian-diagonal", dimension=4, source_dimension=2, n_clusters=2)
         model.source_dimension = 2
         model.dimension = 4
         model.load_parameters(model_ref.parameters)

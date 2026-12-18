@@ -248,12 +248,6 @@ For estimation, it is the {term}`CIF` that is outputted by the model. Note that 
 
 ## Mixture Model
 
-```{warning}
-The mixture model may produce unreliable estimates of the log speed factor
-(`xi`) and reference time (`tau`). We plan to fix this in a future release.
-See [PR #517: Fix mixture model fit, personalize, and related bugs](https://github.com/aramis-lab/leaspy/pull/517).
-```
-
 ### Definition
 
 Mixture models are a class of statistical models that represent a population as a combination of underlying subpopulations, each described by its own probability distribution {cite}`mclachlan_finite_2000`. Standard mixed effects models assume a certain homogeneity, in the sense that inter-patient variability is considered as random variation around a fixed reference. Mixture models explicitly recognize that observed data may arise from distinct latent groups—for example, patients may cluster into different onset times, rates of disease progression or more advanced clinical scores. This formulation captures heterogeneity in the data, allowing for flexible modeling of complex, multimodal patterns. Estimation is typically carried out using an adaptation of {term}`MCMC-SAEM` for mixture models as described in {cite}`mclachlan_finite_2000`, which iteratively refine both the component parameters and the posterior probabilities of membership. By providing a probabilistic clustering framework, mixture models not only identify hidden structure but also quantify uncertainty in subgroup assignment, making them widely applicable in biomedical sciences.
@@ -287,9 +281,9 @@ $$
 To use the mixture model in Leaspy you need to choose the number of cluster you wish to estimate beforehand.
 
 ```python
-from leaspy.models import LogisticMultivariateMixtureModel
+from leaspy.models import MixtureModel
 
-leaspy_mixture = LogisticMultivariateMixtureModel(source_dimension=1, n_clusters=2, dimension=3)
+leaspy_mixture = MixtureModel(source_dimension=1, n_clusters=2, dimension=3)
 leaspy_mixture.fit(data_logistic,  "mcmc_saem", n_iter=1000)
 ```
 

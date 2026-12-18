@@ -734,10 +734,10 @@ class IndividualGibbsSampler(GibbsSamplerMixin, AbstractIndividualSampler):
         if state["nll_regul_ind_sum_ind"].ndim > 1 :
             nll_regul_ind_sum_ind = state["nll_regul_ind_sum_ind"].value
             nll_cluster = -nll_regul_ind_sum_ind
-            probs_ind = torch.nn.Softmax(dim=1)(torch.clamp(nll_cluster, -100.))
 
         if previous_regularity.ndim == 2 : #it means that we have clusters and for the individual parameters we calculate a regularity term per cluster
-            previous_regularity = (probs_ind * previous_regularity).sum(dim=1)
+            # prior of a mixture: -log sum_c probs_c * exp(-nll_ic)
+            previous_regularity = -torch.logsumexp(torch.log(state["probs"]) + nll_cluster, dim=1)
 
         # with state.auto_fork():
         state.put(
@@ -753,10 +753,9 @@ class IndividualGibbsSampler(GibbsSamplerMixin, AbstractIndividualSampler):
         if state["nll_regul_ind_sum_ind"].ndim > 1:
             nll_regul_ind_sum_ind = state["nll_regul_ind_sum_ind"].value
             nll_cluster = -nll_regul_ind_sum_ind
-            probs_ind = torch.nn.Softmax(dim=1)(torch.clamp(nll_cluster, -100.))
 
         if new_regularity.ndim == 2:  # it means that we have clusters and for the individual parameters we calculate a regularity term per cluster
-            new_regularity = (probs_ind * new_regularity).sum(dim=1)
+            new_regularity = -torch.logsumexp(torch.log(state["probs"]) + nll_cluster, dim=1)
         alpha = torch.exp(
             -1
             * (
