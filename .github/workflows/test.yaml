@@ -16,11 +16,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-24.04, macos-latest]
         python-version: ['3.9', '3.10', '3.11', '3.12', '3.13']
     steps:
       - uses: actions/checkout@v4
       - uses: snok/install-poetry@v1
+      - name: Keep Poetry compatible with Python 3.9 before cache setup
+        if: matrix.python-version == '3.9'
+        run: poetry self add "virtualenv<21.16"
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
